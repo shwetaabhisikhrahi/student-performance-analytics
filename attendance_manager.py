@@ -62,5 +62,27 @@ def add_attendance():
         cursor.close()
         conn.close()
 
+
+def attendance_menu():
+    while True:
+        print("\n================================")
+        print("      ATTENDANCE MANAGEMENT")
+        print("================================")
+        print("1. Add / Update Attendance")
+        print("0. Back to Main Menu")
+        print("================================")
+
+        choice = input("Enter your choice: ").strip()
+
+        if choice == "1":
+            add_attendance()
+        elif choice == "0":
+            break
+        else:
+            print("Invalid choice!")
+
+
 if __name__ == "__main__":
+    attendance_menu()
+
     add_attendance()

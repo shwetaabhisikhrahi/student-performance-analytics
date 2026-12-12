@@ -206,5 +206,37 @@ if __name__ == "__main__":
                 print("Invalid choice! Please try again.")
 
 
+
+def student_menu():
+    while True:
+        print("\n================================")
+        print("       STUDENT MANAGEMENT")
+        print("================================")
+        print("1. Add Student")
+        print("2. View All Students")
+        print("3. Search Student")
+        print("4. Update Student")
+        print("5. Delete Student")
+        print("0. Back to Main Menu")
+        print("================================")
+
+        choice = input("Enter your choice: ").strip()
+
+        if choice == "1":
+            add_student()
+        elif choice == "2":
+            view_students()
+        elif choice == "3":
+            search_student()
+        elif choice == "4":
+            update_student()
+        elif choice == "5":
+            delete_student()
+        elif choice == "0":
+            break
+        else:
+            print("Invalid choice!")
+            
+
 if __name__ == "__main__":
-    main_menu()
+    student_menu()

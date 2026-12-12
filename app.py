@@ -165,6 +165,7 @@ performance_df = pd.read_sql("""
     JOIN marks m ON s.student_id = m.student_id
     JOIN subjects sub ON m.subject_id = sub.subject_id
     GROUP BY s.student_id, s.roll_no, s.name
+    ORDER BY s.roll_no ASC
 """, conn)
 
 conn.close()
@@ -210,6 +211,23 @@ if not performance_df.empty:
     col3.metric("Total Marks Obtained", f"{total_marks_obtained:.0f}")
 
     st.dataframe(performance_df, use_container_width=True)
+    
+    # Search Student by Roll Number
+
+    st.subheader("🔍 Search Student")
+
+    search_roll = st.text_input("Enter Student Roll Number")
+
+    if search_roll:
+        search_result = performance_df[
+        performance_df["Roll_No"].astype(str).str.strip()== search_roll.strip()
+        ]
+
+        if not search_result.empty:
+            st.success("Student Found! 🎉")
+            st.dataframe(search_result, use_container_width=True)
+        else:
+            st.warning("No student found with this Roll Number.")
 
     # Student-wise Performance Comparison
 
