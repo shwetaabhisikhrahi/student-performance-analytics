@@ -19,47 +19,92 @@ st.set_page_config(
 st.markdown("""
 <style>
 .stApp {
-    background-color: #EAF4FF;
-    color: #263B5A;
-}
-
-h1, h2, h3 {
-    color: #536DAB !important;
-}
-
-p, label, span {
-    color: #354B68;
-}
-
-.stAlert p {
-    color: #FFFFFF !important;
+    background-color: rgb(241, 251, 246);
 }
 
 [data-testid="stDownloadButton"] button,
 [data-testid="stDownloadButton"] button p,
 [data-testid="stDownloadButton"] button span {
+    background-color: rgb(14, 47, 36) !important;
     color: white !important;
 }
 
 [data-testid="stDownloadButton"] button:hover,
 [data-testid="stDownloadButton"] button:hover p,
 [data-testid="stDownloadButton"] button:hover span {
+    background-color: #EAF4FF !important;
     color: #263B5A !important;
 }
-</style>
-""", unsafe_allow_html=True)
+
+[data-testid="stHeader"] {
+    background-color: #EAF4FF !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+}
+
+.stAppHeader {
+    border-bottom: none !important;
+    box-shadow: none !important;
+}
+
+/* Search Input Styling */
+
+[data-testid="stTextInput"] input {
+    background-color: rgb(14, 47, 36) !important;
+    color: #263B5A !important;
+    border: 1px solid #AFC5E8 !important;
+    border-radius: 8px !important;
+}
+
+/* Input Focus */
+
+[data-testid="stTextInput"] input:focus {
+    border: 2px solid #8298D4 !important;
+    box-shadow: none !important;
+}
+
+/* Dataframe Container */
+
+[data-testid="stDataFrame"] {
+    border: 1px solid #C5D7EF !important;
+    border-radius: 10px !important;
+}
+
+/* Sidebar styling */
+[data-testid="stSidebar"] {
+    background-color: #DCEBFA !important;
+}
+
+[data-testid="stSidebar"] * {
+    color: #263B5A !important;
+}
+
+/* Main buttons */
+div.stButton > button {
+    background-color: #052332 !important;
+    color: white !important;
+    border: none !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    padding: 10px 15px !important;
+}
+
+div.stButton > button:hover {
+    background-color: #052332bb !important;
+    color: white !important;
+    border: none !important;
+}
+
+/* Input fields */
+div[data-testid="stTextInput"] input {
+    background-color: white !important;
+    color: rgb(14, 47, 36) !important;
+    border: 1px solid #8298D4 !important;
+    border-radius: 8px !important;
+}
 
 
-# ---------------- NAVIGATION ----------------
-
-if "page" not in st.session_state:
-    st.session_state.page = "dashboard"
-
-
-def go_to_page(page):
-    st.session_state.page = page
-    st.rerun()
-
+</style>""", unsafe_allow_html=True)
 
 # ---------------- COMMON FUNCTIONS ----------------
 
@@ -279,6 +324,7 @@ def show_student_details(student):
 #                 MAIN DASHBOARD
 # ==================================================
 
+
 def show_dashboard():
 
     st.title("📊 Student Performance Analytics")
@@ -321,53 +367,59 @@ def show_dashboard():
     col3.metric("Average Attendance", f"{average_attendance}%")
     col4.metric("Project Status", "Active")
 
-    # Course navigation
+    # Course Navigation
 
     st.divider()
     st.subheader("🎓 Explore Students by Course")
-    st.write("Select a course to view all its students and their performance.")
-
     course_counts = get_connection_data("""
-        SELECT course, COUNT(*) AS total
-        FROM students
-        GROUP BY course
-        ORDER BY course
+    SELECT course, COUNT(*) AS total
+    FROM students
+    GROUP BY course
+    ORDER BY course
     """)
 
     if not course_counts.empty:
 
-        columns = st.columns(len(course_counts))
+        for start in range(0, len(course_counts), 3):
 
-        for index, row in course_counts.iterrows():
+            columns = st.columns(3)
 
-            course_name = row["course"]
-            student_count = row["total"]
+            for index, (_, row) in enumerate(
+                course_counts.iloc[start:start + 3].iterrows()
+            ):
 
-            with columns[index]:
-                if st.button(
-                    f"{course_name}  ({student_count} Students)",
-                    use_container_width=True,
-                    key=f"course_{index}"
-                ):
-                    go_to_page(course_name)
+                course_name = row["course"]
+                student_count = row["total"]
+
+                with columns[index]:
+
+                    st.button(
+                        f"🎓 {course_name} ({student_count} Students)",
+                        key=f"course_{start}_{index}",
+                        use_container_width=True,
+                        on_click=lambda c=course_name: setattr(
+                            st.session_state,
+                            "navigation",c
+                            
+                        )
+                    )
 
     else:
-        st.info("No courses or students available.")
-
+        st.info("No courses available.")
+       
     # Subject-wise chart
-
+    
     st.divider()
     st.subheader("📊 Subject-wise Marks")
-
+    
     marks_df = get_connection_data("""
         SELECT
-            sub.subject_name AS Subject,
-            AVG(m.marks_obtained) AS Marks
+        sub.subject_name AS Subject,
+        AVG(m.marks_obtained) AS Marks
         FROM marks m
         JOIN subjects sub
-            ON m.subject_id = sub.subject_id
-        GROUP BY sub.subject_id, sub.subject_name
-    """)
+        ON m.subject_id = sub.subject_id
+        GROUP BY sub.subject_id, sub.subject_name""")
 
     if not marks_df.empty:
         show_bar_chart(
@@ -422,7 +474,7 @@ def show_dashboard():
                 )
 
             top_student = performance_df.loc[
-                performance_df["Percentage"].idxmax()
+                valid_percentages.idxmax()
             ]
 
             st.success(
@@ -451,12 +503,12 @@ def show_dashboard():
 # ==================================================
 #                 COURSE STUDENT PAGE
 # ==================================================
+def go_home():
+    st.session_state.navigation = "Dashboard"
 
 def show_course_page(course):
 
-    if st.button("← Back to Dashboard"):
-        go_to_page("dashboard")
-
+    st.button("← Back to Dashboard",on_click=go_home)
     st.title(f"🎓 {course} Students")
     st.write(f"All students enrolled in {course}.")
 
@@ -532,12 +584,218 @@ def show_course_page(course):
         file_name=f"{course}_student_report.csv",
         mime="text/csv"
     )
+# ==================================================
+#                 ATTENDANCE PAGE
+# ==================================================
+
+def show_attendance_page():
+
+    st.title("📅 Attendance Management")
+    st.write("View attendance records of all students.")
+
+    attendance_df = get_connection_data("""
+        SELECT
+            s.roll_no AS Roll_No,
+            s.name AS Student_Name,
+            s.course AS Course,
+            COALESCE(a.total_classes, 0) AS Total_Classes,
+            COALESCE(a.attended_classes, 0) AS Attended_Classes,
+            ROUND(
+                a.attended_classes * 100.0 /
+                NULLIF(a.total_classes, 0), 2
+            ) AS Attendance_Percentage
+        FROM students s
+        LEFT JOIN attendance a
+            ON s.student_id = a.student_id
+        ORDER BY s.roll_no ASC
+    """)
+
+    if attendance_df.empty:
+        st.info("No students available.")
+        return
+
+    st.metric("Total Students", len(attendance_df))
+
+    st.divider()
+    st.subheader("🔍 Search by Roll Number")
+
+    search_roll = st.text_input(
+        "Enter Student Roll Number",
+        key="attendance_search"
+    )
+
+    if search_roll.strip():
+
+        result = attendance_df[
+            attendance_df["Roll_No"].astype(str).str.strip()
+            == search_roll.strip()
+        ]
+
+        if not result.empty:
+            st.success("Student Found!")
+            st.dataframe(result, use_container_width=True, hide_index=True)
+        else:
+            st.warning("Student not found.")
+
+    st.divider()
+    st.subheader("📋 All Attendance Records")
+
+    st.dataframe(
+        attendance_df,
+        use_container_width=True,
+        hide_index=True,
+        height=600
+    )
+
+    csv_data = attendance_df.to_csv(index=False).encode("utf-8")
+
+    st.download_button(
+        "📥 Download Attendance Report",
+        data=csv_data,
+        file_name="attendance_report.csv",
+        mime="text/csv"
+    )
+
+# ==================================================
+#              PERFORMANCE ANALYTICS
+# ==================================================
+
+def show_performance_analytics():
+
+    st.title("📈 Performance Analytics")
+    st.write("Analyze student performance across all courses.")
+
+    performance_df = get_performance_data()
+
+    if performance_df.empty:
+        st.info("No student records available.")
+        return
+
+    valid_df = performance_df.dropna(subset=["Percentage"])
+
+    if valid_df.empty:
+        st.info("Student marks are not available yet.")
+        return
+
+    # Performance overview
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Average Percentage",
+        f"{valid_df['Percentage'].mean():.2f}%"
+    )
+
+    col2.metric(
+        "Highest Percentage",
+        f"{valid_df['Percentage'].max():.2f}%"
+    )
+
+    col3.metric(
+        "Total Marks",
+        f"{performance_df['Total_Marks'].sum():.0f}"
+    )
+
+    # Performance chart
+
+    st.divider()
+    st.subheader("📊 Student-wise Performance")
+
+    show_bar_chart(
+        valid_df,
+        "Roll_No",
+        "Percentage",
+        "Roll Number",
+        "Percentage (%)"
+    )
+
+    # Top performer
+
+    st.divider()
+    st.subheader("🏆 Top Performer")
+
+    top_student = valid_df.loc[
+        valid_df["Percentage"].idxmax()
+    ]
+
+    st.success(
+        f"{top_student['Student_Name']} "
+        f"({top_student['Roll_No']}) — "
+        f"{top_student['Percentage']}%"
+    )
+
+    # Performance table
+
+    st.divider()
+    st.subheader("📋 Performance Records")
+
+    st.dataframe(
+        performance_df,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # Download report
+
+    csv_data = performance_df.to_csv(index=False).encode("utf-8")
+
+    st.download_button(
+        "📥 Download Performance Report",
+        data=csv_data,
+        file_name="performance_report.csv",
+        mime="text/csv"
+    )
+# ==================================================
+#              DYNAMIC SIDEBAR NAVIGATION
+# ==================================================
+
+st.sidebar.title("📊 Student Analytics")
+st.sidebar.markdown("---")
+
+# Fetch courses automatically from MySQL
+
+course_df = get_connection_data("""
+    SELECT DISTINCT course
+    FROM students
+    ORDER BY course
+""")
+
+course_list = course_df["course"].dropna().tolist()
+
+page_options = [
+    "Dashboard",
+    *course_list,
+    "Attendance",
+    "Performance Analytics"
+]
+
+page = st.sidebar.radio(
+    "Navigation",
+    page_options,
+    key="navigation"
+)
+
+st.sidebar.markdown("---")
+st.sidebar.caption("Student Performance Analytics System")
 
 
-# ---------------- PAGE ROUTING ----------------
+# ==================================================
+#                  PAGE ROUTING
+# ==================================================
 
-if st.session_state.page == "dashboard":
+if page == "Dashboard":
+
     show_dashboard()
 
-else:
-    show_course_page(st.session_state.page)
+elif page == "Attendance":
+
+    show_attendance_page()
+
+elif page == "Performance Analytics":
+
+    show_performance_analytics()
+
+elif page in course_list:
+
+    show_course_page(page)
+
