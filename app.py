@@ -13,99 +13,6 @@ st.set_page_config(
     layout="wide"
 )
 
-
-# ---------------- CUSTOM CSS ----------------
-
-st.markdown("""
-<style>
-.stApp {
-    background-color: rgb(241, 251, 246);
-}
-
-[data-testid="stDownloadButton"] button,
-[data-testid="stDownloadButton"] button p,
-[data-testid="stDownloadButton"] button span {
-    background-color: rgb(14, 47, 36) !important;
-    color: white !important;
-}
-
-[data-testid="stDownloadButton"] button:hover,
-[data-testid="stDownloadButton"] button:hover p,
-[data-testid="stDownloadButton"] button:hover span {
-    background-color: #EAF4FF !important;
-    color: #263B5A !important;
-}
-
-[data-testid="stHeader"] {
-    background-color: #EAF4FF !important;
-    border-bottom: none !important;
-    box-shadow: none !important;
-}
-
-.stAppHeader {
-    border-bottom: none !important;
-    box-shadow: none !important;
-}
-
-/* Search Input Styling */
-
-[data-testid="stTextInput"] input {
-    background-color: rgb(14, 47, 36) !important;
-    color: #263B5A !important;
-    border: 1px solid #AFC5E8 !important;
-    border-radius: 8px !important;
-}
-
-/* Input Focus */
-
-[data-testid="stTextInput"] input:focus {
-    border: 2px solid #8298D4 !important;
-    box-shadow: none !important;
-}
-
-/* Dataframe Container */
-
-[data-testid="stDataFrame"] {
-    border: 1px solid #C5D7EF !important;
-    border-radius: 10px !important;
-}
-
-/* Sidebar styling */
-[data-testid="stSidebar"] {
-    background-color: #DCEBFA !important;
-}
-
-[data-testid="stSidebar"] * {
-    color: #263B5A !important;
-}
-
-/* Main buttons */
-div.stButton > button {
-    background-color: #052332 !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 10px !important;
-    font-weight: 600 !important;
-    padding: 10px 15px !important;
-}
-
-div.stButton > button:hover {
-    background-color: #052332bb !important;
-    color: white !important;
-    border: none !important;
-}
-
-/* Input fields */
-div[data-testid="stTextInput"] input {
-    background-color: white !important;
-    color: rgb(14, 47, 36) !important;
-    border: 1px solid #8298D4 !important;
-    border-radius: 8px !important;
-}
-
-
-</style>""", unsafe_allow_html=True)
-
 # ---------------- COMMON FUNCTIONS ----------------
 
 def get_connection_data(query, params=None):
@@ -144,25 +51,29 @@ def show_bar_chart(data, x_col, y_col, x_title, y_title):
         data,
         x=x_col,
         y=y_col,
-        color_discrete_sequence=["#8298D4"]
+        color_discrete_sequence=[THEME["bar"]]
     )
 
     fig.update_layout(
-        plot_bgcolor="#F5F8FF",
-        paper_bgcolor="#EAF4FF",
-        font=dict(color="#263B5A", size=14),
+        plot_bgcolor=THEME["plot_bg"],
+        paper_bgcolor=THEME["bg"],
+        font=dict(color=THEME["text"], size=14),
+
         xaxis=dict(
             title=x_title,
-            tickfont=dict(color="#263B5A", size=13),
-            title_font=dict(color="#263B5A", size=16),
-            fixedrange=True
+            tickfont=dict(color=THEME["text"], size=13),
+            title_font=dict(color=THEME["text"], size=16),
+            fixedrange=True,
+            gridcolor=THEME["grid"]
         ),
+
         yaxis=dict(
             title=y_title,
             range=[0, 100],
-            tickfont=dict(color="#263B5A", size=14),
-            title_font=dict(color="#263B5A", size=16),
-            fixedrange=True
+            tickfont=dict(color=THEME["text"], size=14),
+            title_font=dict(color=THEME["text"], size=16),
+            fixedrange=True,
+            gridcolor=THEME["grid"]
         )
     )
 
@@ -400,8 +311,7 @@ def show_dashboard():
                         on_click=lambda c=course_name: setattr(
                             st.session_state,
                             "navigation",c
-                            
-                        )
+                        )    
                     )
 
     else:
@@ -745,14 +655,276 @@ def show_performance_analytics():
         file_name="performance_report.csv",
         mime="text/csv"
     )
+
 # ==================================================
-#              DYNAMIC SIDEBAR NAVIGATION
+#              DYNAMIC THEME SYSTEM
 # ==================================================
 
 st.sidebar.title("📊 Student Analytics")
 st.sidebar.markdown("---")
 
-# Fetch courses automatically from MySQL
+# Theme selector
+st.sidebar.subheader("🎨 Website Theme")
+
+theme_choice = st.sidebar.selectbox(
+    "Choose Appearance",
+    ["Light", "Dark"],
+    key="website_theme"
+)
+
+# Theme color palettes
+
+LIGHT_THEME = {
+    "bg": "#F1FBF6",
+    "sidebar": "#DCEBFA",
+    "text": "#0E2F24",
+    "heading": "#263B5A",
+    "button": "#052332",
+    "button_hover": "#D8D1E0",
+    "button_hover_text": "#000000",
+    "input_bg": "#FFFFFF",
+    "input_text": "#0E2F24",
+    "border": "#8298D4",
+    "plot_bg": "#F5F8FF",
+    "bar": "#8298D4",
+    "grid": "#D5DFEF",
+    "alert_bg": "#DDF4E8",
+    "alert_text": "#0E2F24",
+    "table_theme": "light"
+}
+
+DARK_THEME = {
+    "bg": "#0B1220",
+    "sidebar": "#111C2E",
+    "text": "#E6EDF7",
+    "heading": "#C4B5FD",
+    "button": "#26364D",
+    "button_hover": "#5EEAD4",
+    "button_hover_text": "#0B1220",
+    "input_bg": "#172338",
+    "input_text": "#E6EDF7",
+    "border": "#3A4A63",
+    "plot_bg": "#172338",
+    "bar": "#7C9CF5",
+    "grid": "#34445E",
+    "alert_bg": "#12352B",
+    "alert_text": "#B7F7D8",
+    "table_theme": "dark"
+}
+
+THEME = (
+    LIGHT_THEME
+    if theme_choice == "Light"
+    else DARK_THEME
+)
+
+
+# ==================================================
+#                 DYNAMIC CSS
+# ==================================================
+
+css = """
+<style>
+
+.stApp,
+[data-testid="stAppViewContainer"] {
+    background-color: __BG__ !important;
+    color: __TEXT__ !important;
+}
+
+/* Main Header */
+
+[data-testid="stHeader"],
+.stAppHeader {
+    background-color: __BG__ !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* Headings */
+
+h1, h2, h3, h4 {
+    color: __HEADING__ !important;
+}
+
+/* General Text */
+
+.stApp p,
+.stApp label,
+.stApp span {
+    color: __TEXT__;
+}
+
+/* Sidebar */
+
+[data-testid="stSidebar"] {
+    background-color: __SIDEBAR__ !important;
+}
+
+[data-testid="stSidebar"] * {
+    color: __TEXT__ !important;
+}
+
+/* Sidebar Navigation */
+
+[data-testid="stSidebar"] [role="radiogroup"] label p {
+    color: __TEXT__ !important;
+}
+
+/* Radio Buttons */
+
+[data-testid="stSidebar"] input[type="radio"] {
+    accent-color: __BAR__ !important;
+}
+
+/* Main Buttons */
+
+div.stButton > button {
+    background-color: #052332 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    padding: 10px 15px !important;
+}
+
+/* Button Text Visibility */
+div.stButton > button p,
+div.stButton > button span,
+div.stButton > button div {
+    color: #FFFFFF !important;
+}
+
+div.stButton > button:hover {
+    background-color: rgb(216, 209, 224) !important;
+    color: #052332 !important;
+}
+
+div.stButton > button:hover p,
+div.stButton > button:hover span,
+div.stButton > button:hover div {
+    color: #052332 !important;
+}
+
+div.stButton > button:hover {
+    background-color: __HOVER__ !important;
+    color: __HOVER_TEXT__ !important;
+    border-color: __HOVER__ !important;
+}
+
+/* Download Buttons */
+
+[data-testid="stDownloadButton"] button {
+    background-color: __BUTTON__ !important;
+    color: __TEXT__ !important;
+    border: 1px solid __BORDER__ !important;
+    border-radius: 8px !important;
+}
+
+[data-testid="stDownloadButton"] button:hover {
+    background-color: __HOVER__ !important;
+    color: __HOVER_TEXT__ !important;
+}
+
+/* Input Fields */
+
+[data-testid="stTextInput"] input {
+    background-color: __INPUT_BG__ !important;
+    color: __INPUT_TEXT__ !important;
+    border: 1px solid __BORDER__ !important;
+    border-radius: 8px !important;
+}
+
+[data-testid="stTextInput"] input:focus {
+    border: 2px solid __BAR__ !important;
+    box-shadow: none !important;
+}
+
+/* Selectbox */
+
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+    background-color: __INPUT_BG__ !important;
+    color: __INPUT_TEXT__ !important;
+    border-color: __BORDER__ !important;
+}
+
+/* Dataframe */
+
+[data-testid="stDataFrame"] {
+    border: 1px solid __BORDER__ !important;
+    border-radius: 10px !important;
+}
+
+/* Alerts */
+
+[data-testid="stAlert"] {
+    background-color: __ALERT_BG__ !important;
+    color: __ALERT_TEXT__ !important;
+}
+
+/* Dividers */
+
+hr {
+    border-color: __BORDER__ !important;
+}
+
+/* Download Button - Light Theme */
+[data-testid="stDownloadButton"] button {
+    background-color: #052332 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    padding: 10px 15px !important;
+}
+
+[data-testid="stDownloadButton"] button p,
+[data-testid="stDownloadButton"] button span,
+[data-testid="stDownloadButton"] button svg {
+    color: #FFFFFF !important;
+    fill: #FFFFFF !important;
+}
+
+[data-testid="stDownloadButton"] button:hover {
+    background-color: rgb(216, 209, 224) !important;
+}
+
+[data-testid="stDownloadButton"] button:hover p,
+[data-testid="stDownloadButton"] button:hover span {
+    color: #052332 !important;
+}
+</style>
+"""
+
+# Apply selected theme colors
+
+replacements = {
+    "__BG__": THEME["bg"],
+    "__SIDEBAR__": THEME["sidebar"],
+    "__TEXT__": THEME["text"],
+    "__HEADING__": THEME["heading"],
+    "__BUTTON__": THEME["button"],
+    "__HOVER__": THEME["button_hover"],
+    "__HOVER_TEXT__": THEME["button_hover_text"],
+    "__INPUT_BG__": THEME["input_bg"],
+    "__INPUT_TEXT__": THEME["input_text"],
+    "__BORDER__": THEME["border"],
+    "__BAR__": THEME["bar"],
+    "__ALERT_BG__": THEME["alert_bg"],
+    "__ALERT_TEXT__": THEME["alert_text"]
+}
+
+for old, new in replacements.items():
+    css = css.replace(old, new)
+
+st.markdown(css, unsafe_allow_html=True)
+
+
+# ==================================================
+#              DYNAMIC SIDEBAR NAVIGATION
+# ==================================================
+
+st.sidebar.markdown("---")
 
 course_df = get_connection_data("""
     SELECT DISTINCT course
@@ -798,4 +970,5 @@ elif page == "Performance Analytics":
 elif page in course_list:
 
     show_course_page(page)
+
 
