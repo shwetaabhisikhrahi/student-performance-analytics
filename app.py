@@ -14,7 +14,7 @@ st.set_page_config(
 )
 
 # ---------------- COMMON FUNCTIONS ----------------
-
+@st.cache_data(ttl=30, show_spinner=False)
 def get_connection_data(query, params=None):
     conn = get_connection()
 
@@ -570,6 +570,7 @@ def show_attendance_page():
 #              PERFORMANCE ANALYTICS
 # ==================================================
 
+
 def show_performance_analytics():
 
     st.title("📈 Performance Analytics")
@@ -619,7 +620,7 @@ def show_performance_analytics():
         "Percentage (%)"
     )
 
-    # Top performer
+    # Top Performer
 
     st.divider()
     st.subheader("🏆 Top Performer")
@@ -634,6 +635,40 @@ def show_performance_analytics():
         f"{top_student['Percentage']}%"
     )
 
+    # Top Attendance
+
+    st.divider()
+    st.subheader("📅 Top Attendance")
+
+    attendance_top = get_connection_data("""
+        SELECT
+            s.roll_no,
+            s.name,
+            s.course,
+            ROUND(
+                a.attended_classes * 100.0 /
+                NULLIF(a.total_classes, 0), 2
+            ) AS attendance_percentage
+        FROM students s
+        JOIN attendance a
+            ON s.student_id = a.student_id
+        WHERE a.total_classes > 0
+        ORDER BY attendance_percentage DESC
+        LIMIT 1
+    """)
+
+    if not attendance_top.empty:
+
+        top_attendance = attendance_top.iloc[0]
+
+        st.success(
+            f"{top_attendance['name']} "
+            f"({top_attendance['roll_no']}) — "
+            f"{top_attendance['attendance_percentage']}%"
+        )
+    else:
+        st.info("No attendance records available.")
+
     # Performance table
 
     st.divider()
@@ -647,7 +682,9 @@ def show_performance_analytics():
 
     # Download report
 
-    csv_data = performance_df.to_csv(index=False).encode("utf-8")
+    csv_data = performance_df.to_csv(
+        index=False
+    ).encode("utf-8")
 
     st.download_button(
         "📥 Download Performance Report",
@@ -655,6 +692,7 @@ def show_performance_analytics():
         file_name="performance_report.csv",
         mime="text/csv"
     )
+
 
 # ==================================================
 #              DYNAMIC THEME SYSTEM
@@ -690,6 +728,9 @@ LIGHT_THEME = {
     "grid": "#D5DFEF",
     "alert_bg": "#DDF4E8",
     "alert_text": "#0E2F24",
+    "table_bg": "#FFFFFF",
+    "table_header_bg": "#DCEBFA",
+    "table_text": "#0E2F24",
     "table_theme": "light"
 }
 
@@ -699,7 +740,7 @@ DARK_THEME = {
     "text": "#E6EDF7",
     "heading": "#C4B5FD",
     "button": "#26364D",
-    "button_hover": "#5EEAD4",
+    "button_hover": "#5E9FEA",
     "button_hover_text": "#0B1220",
     "input_bg": "#172338",
     "input_text": "#E6EDF7",
@@ -708,7 +749,10 @@ DARK_THEME = {
     "bar": "#7C9CF5",
     "grid": "#34445E",
     "alert_bg": "#12352B",
-    "alert_text": "#B7F7D8",
+    "alert_text": "#000000",
+    "table_bg": "#172338",
+    "table_header_bg": "#26364D",
+    "table_text": "#E6EDF7",
     "table_theme": "dark"
 }
 
@@ -848,11 +892,13 @@ div.stButton > button:hover {
     border-color: __BORDER__ !important;
 }
 
-/* Dataframe */
-
+/* Dataframe Table */
 [data-testid="stDataFrame"] {
-    border: 1px solid __BORDER__ !important;
-    border-radius: 10px !important;
+    --gdg-bg-cell: __TABLE_BG__;
+    --gdg-bg-cell-medium: __TABLE_HEADER_BG__;
+    --gdg-text-dark: __TABLE_TEXT__;
+    --gdg-text-medium: __TABLE_TEXT__;
+    --gdg-border-color: __BORDER__;
 }
 
 /* Alerts */
@@ -893,6 +939,19 @@ hr {
 [data-testid="stDownloadButton"] button:hover span {
     color: #052332 !important;
 }
+/* Theme Dropdown - Black Text */
+[data-testid="stSelectbox"] div[data-baseweb="select"] *,
+[data-testid="stSelectbox"] input {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+}
+
+/* Success Alert - Black Text */
+[data-testid="stAlert"],
+[data-testid="stAlert"] * {
+    color: __ALERT_TEXT__ !important;
+    -webkit-text-fill-color: __ALERT_TEXT__ !important;
+}
 </style>
 """
 
@@ -911,7 +970,10 @@ replacements = {
     "__BORDER__": THEME["border"],
     "__BAR__": THEME["bar"],
     "__ALERT_BG__": THEME["alert_bg"],
-    "__ALERT_TEXT__": THEME["alert_text"]
+    "__ALERT_TEXT__": THEME["alert_text"],
+    "__TABLE_BG__": THEME["table_bg"],
+    "__TABLE_HEADER_BG__": THEME["table_header_bg"],
+    "__TABLE_TEXT__": THEME["table_text"]
 }
 
 for old, new in replacements.items():
